@@ -27,6 +27,90 @@ create_NA_type <- function(
     return(output)
 }
 
+is_empty_col <- function(x) {
+    if (is.character(x) || is.factor(x)) {
+        x <- as.character(x)
+        return(is.na(x) | !nzchar(trimws(x)))
+    }
+    return(is.na(x))
+}
+
+find_invalid_series <- function(demetra_m) {
+    if (ncol(demetra_m) <= 1L) {
+        return(rep(TRUE, nrow(demetra_m)))
+    }
+
+    empty_rows <- Reduce(
+        f = "&",
+        x = lapply(
+            X = demetra_m[, -1L, drop = FALSE],
+            FUN = is_empty_col
+        )
+    )
+
+    quality_cols <- grep(
+        pattern = "^(quality\\.summary|summary|quality)(\\.(\\d){1,})?$",
+        x = colnames(demetra_m)
+    )
+    quality_cols <- setdiff(quality_cols, 1L)
+    if (length(quality_cols) > 0L) {
+        invalid_quality <- Reduce(
+            f = "|",
+            x = lapply(
+                X = demetra_m[, quality_cols, drop = FALSE],
+                FUN = function(x) {
+                    x <- tolower(trimws(as.character(x)))
+                    !is.na(x) & x == "invalid"
+                }
+            )
+        )
+        empty_rows <- empty_rows | invalid_quality
+    }
+
+    return(empty_rows)
+}
+
+warn_invalid_series <- function(demetra_m, series) {
+    invalid_rows <- find_invalid_series(demetra_m)
+    if (!any(invalid_rows)) {
+        return(invisible(NULL))
+    }
+
+    invalid_series <- series[invalid_rows]
+    unnamed <- is.na(invalid_series) | !nzchar(invalid_series)
+    invalid_series[unnamed] <- paste0("row ", which(invalid_rows)[unnamed])
+    n_invalid <- length(invalid_series)
+    series_msg <- if (n_invalid > 10L) {
+        paste0(
+            toString(invalid_series[seq_len(10L)]),
+            ", ... (",
+            n_invalid,
+            " series)"
+        )
+    } else {
+        toString(invalid_series)
+    }
+
+    if (all(invalid_rows)) {
+        warning(
+            "All series in `demetra_m` are invalid or empty (",
+            series_msg,
+            "). The resulting quality report may be empty or incomplete ",
+            "and may not match what you expect.",
+            call. = FALSE
+        )
+    } else {
+        warning(
+            "Some series in `demetra_m` are invalid or empty (",
+            series_msg,
+            "). Their rows in the quality report may be empty or ",
+            "incomplete and may not match what you expect.",
+            call. = FALSE
+        )
+    }
+    return(invisible(NULL))
+}
+
 find_variable <- function(
     demetra_m,
     pattern,

@@ -237,6 +237,8 @@ extract_QR <- function(
         )
     }
 
+    warn_invalid_series(demetra_m, series)
+
     QR <- QR_matrix(modalities = QR_modalities, values = QR_values)
     return(QR)
 }

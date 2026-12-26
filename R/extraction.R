@@ -95,7 +95,7 @@ warn_invalid_series <- function(demetra_m, series) {
         warning(
             "All series in `demetra_m` are invalid or empty (",
             series_msg,
-            "). The resulting quality report will be empty ",
+            "). The resulting quality report may be empty or incomplete ",
             "and may not match what you expect.",
             call. = FALSE
         )
@@ -103,8 +103,8 @@ warn_invalid_series <- function(demetra_m, series) {
         warning(
             "Some series in `demetra_m` are invalid or empty (",
             series_msg,
-            "). Their rows in the quality report will be empty ",
-            "and may not match what you expect.",
+            "). Their rows in the quality report may be empty or ",
+            "incomplete and may not match what you expect.",
             call. = FALSE
         )
     }
